@@ -86,6 +86,9 @@ run_step() {
         if [[ $log == "$work/apt.log" ]]; then
             install -m 600 "$log" /root/xray-deploy-apt.log
             printf '错误：apt 操作失败，详细日志位于 /root/xray-deploy-apt.log。\n' >&2
+        elif [[ $log == "$work/core.log" ]]; then
+            tail -n 30 -- "$log" >&2
+            return "$status"
         fi
         while IFS= read -r line; do
             [[ $line != 错误：* ]] || printf '%s\n' "$line" >&2
@@ -351,7 +354,7 @@ if (( ! existing )); then
         curl -fsSL --connect-timeout 10 --max-time 60 --retry 2 \
         https://raw.githubusercontent.com/XTLS/Xray-install/main/install-release.sh -o "$work/install-release.sh"
     run_step '安装 Xray-core 官方稳定版' "$work/core.log" \
-        bash "$work/install-release.sh" install -u root --without-geodata
+        bash "$work/install-release.sh" install --without-geodata --manually-restart-later
     if [[ ! -x $XRAY_BIN ]] || ! "$XRAY_BIN" version >/dev/null 2>&1; then
         xray_error '安装后未找到可用的 Xray 核心。'; exit 1
     fi
